@@ -309,6 +309,9 @@ Examples:
         depth_pred = output['depth'].squeeze().cpu().numpy()
         points_pred = output['points'].squeeze().cpu().numpy()
 
+        # save depth numpy to raw depth image
+        save_depth_raw_img(depth_pred)
+
         print(f"   ✓ Inference completed in {inference_time:.3f}s")
         print(f"   Refined depth range: {depth_pred[depth_pred > 0].min():.2f} - {depth_pred.max():.2f} meters")
 
@@ -370,6 +373,20 @@ Examples:
         traceback.print_exc()
         return 1
 
+def save_depth_raw_img(depth_pred, output_dir="result"):
+    
+    # --- Clean + convert depth_pred to uint16 raw depth PNG ---
+    depth_clean = depth_pred.astype(np.float32)
+    depth_clean[~np.isfinite(depth_clean)] = 0.0   # inf/nan -> 0 (no valid depth)
+    depth_clean[depth_clean < 0] = 0.0
+
+    depth_mm = depth_clean * 1000.0                 # meters -> millimeters
+    depth_mm = np.clip(depth_mm, 0, 65535)
+    depth_uint16 = depth_mm.astype(np.uint16)
+
+    print(f"   Output depth range: {depth_uint16[depth_uint16>0].min()} - {depth_uint16.max()} mm")
+
+    cv2.imwrite(f"{output_dir}/depth_refined_raw.png", depth_uint16)
 
 if __name__ == '__main__':
     exit(main())
